@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Network stability as the hallmark of neural efficiency under cognitive load</title>
+<meta name="description" content="Interactive companion to a short paper accepted at IEEE BIBM 2026. Working-memory fMRI from 200 Human Connectome Project participants: pull on the network, change how the graph is built, and audit a classifier for target leakage.">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="kit/kit.css">
+<link rel="stylesheet" href="style.css">
+<script>if (/[?&]embed\b/.test(location.search)) document.documentElement.classList.add('embed');</script>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
+</head>
+<body>
+
+<header class="top">
+  <a href="#stage" class="brand">Network stability under load</a>
+  <nav aria-label="Sections">
+    <a href="#question">Question</a>
+    <a href="#graphs">Twelve graphs</a>
+    <a href="#leakage">Leakage audit</a>
+    <a href="#found">Found and not found</a>
+    <a href="#method">Method</a>
+    <a href="#cite">Cite</a>
+  </nav>
+  <a href="https://github.com/xiaoyanLi629/neural-efficiency-cognitive-load/blob/main/IEEE_manuscript_camera_ready/main.pdf">Paper</a>
+  <a href="https://github.com/xiaoyanLi629/neural-efficiency-cognitive-load">Code</a>
+</header>
+
+<main>
+
+<!-- ============ the stage ============ -->
+<section class="stage" id="stage" aria-label="Interactive network">
+  <div class="viewer" id="viewer">
+    <canvas class="gl" id="gl" tabindex="0" role="img"
+      aria-label="Three-dimensional graph of six brain networks. Each network is a cluster of dots, one dot per parcel, thirty in all. Networks are joined by ribbons whose thickness is the group-average connectivity, and the distance between two networks is the inverse of their connectivity. All numbers are listed in the table below the controls."></canvas>
+    <img class="still" id="still" alt="Still image of the six-network graph: frontoparietal and default-mode networks at the two ends, four other networks around them." width="1560" height="1266" hidden>
+    <div class="labels" id="labels" aria-hidden="true"></div>
+    <div class="hud" id="hud">
+      <div class="key" id="netkey" aria-hidden="true"></div>
+      <div class="legend" id="dlegend" hidden><span>high-efficiency lower</span><canvas id="dbar" width="180" height="10"></canvas><span>higher</span></div>
+    </div>
+    <div class="loading" id="loading">Building the network</div>
+    <div class="tip" id="tip" hidden></div>
+  </div>
+
+  <div class="panel">
+    <p class="st" data-s="done"><span>Accepted · IEEE BIBM 2026 · short paper</span></p>
+    <h1>Network stability as the hallmark of neural efficiency under cognitive load</h1>
+    <p class="lead">Two hundred people did a working-memory task in the scanner. Raise the load, switch between the more and the less efficient half, and look for the difference: the network barely moves.</p>
+
+    <div class="ctl">
+      <label for="load" class="lv"><span>Working-memory load</span><b id="loadv">0-back</b></label>
+      <input type="range" id="load" min="0" max="1" step="0.01" value="0">
+    </div>
+    <div class="ctl">
+      <span class="lv"><span id="grouplab">Group</span></span>
+      <div class="seg" id="group" role="group" aria-labelledby="grouplab">
+        <button type="button" data-v="high" aria-pressed="true">High efficiency</button>
+        <button type="button" data-v="low" aria-pressed="false">Low efficiency</button>
+        <button type="button" data-v="both" aria-pressed="false">Both</button>
+      </div>
+    </div>
+    <div class="ctl">
+      <label for="amp" class="lv"><span>Exaggerate differences</span><b id="ampv">×1, true scale</b></label>
+      <input type="range" id="amp" min="0" max="1" step="0.005" value="0">
+    </div>
+    <div class="ctl">
+      <span class="lv"><span id="lenslab">Colour the dots by</span></span>
+      <div class="seg" id="lens" role="group" aria-labelledby="lenslab">
+        <button type="button" data-v="net" aria-pressed="true">Network</button>
+        <button type="button" data-v="act" aria-pressed="false">Group effect on activation</button>
+      </div>
+    </div>
+
+    <div class="readout" id="readout" aria-live="polite">
+      <span class="v" id="dqh">−0.0219</span><span class="k">Q, high-efficiency group, 0-back</span>
+      <span class="v" id="dql">−0.0230</span><span class="k">Q, low-efficiency group, 0-back</span>
+    </div>
+    <p class="note dqnote" id="dqnote"></p>
+    <p class="note touch" id="touch" aria-live="polite">Hover a cluster, a ribbon or a dot to read its numbers. Drag a cluster to pull on the springs; let go and it settles back.</p>
+
+    <div class="stagebtns">
+      <button type="button" class="btn" id="spin" aria-pressed="false">Pause rotation</button>
+      <button type="button" class="btn" id="resetview">Reset view</button>
+      <button type="button" class="btn" id="settle">Shake loose</button>
+    </div>
+
+    <details class="how">
+      <summary>How to read this picture</summary>
+      <p class="note">Each glowing cluster is one network, and each dot in it is one of the thirty parcels used to build the paper’s graph (8 + 8 + 6 + 4 + 2 + 2). A ribbon joins two networks and gets thicker with their average connectivity (Fisher-z, group mean). The distance between two networks is 1 divided by that connectivity, so strongly coupled networks sit closer, and the cluster size follows the same rule at a quarter of the scale. Dragging a cluster stretches those springs.</p>
+      <p class="note">Only the two ends of the load slider were measured; positions in between are a straight-line morph. “Exaggerate differences” multiplies every difference between the four conditions (two loads by two groups) around their average, so that you can see which way things lean. At ×1 the picture is to scale, and the numbers always stay true.</p>
+      <p class="note">The repository table lists the connectivity of the frontoparietal and default-mode networks with each other network, and nothing between the other four. So only nine of the fifteen possible ribbons exist here, and the angles around the line joining the two big networks carry no meaning. Dots with a ring belong to the 14 working-memory regions of interest (16 parcels, because the medial prefrontal and posterior cingulate regions merge left and right); in the activation view their colour is the paper’s group effect size (Cohen’s d, high minus low efficiency).</p>
+    </details>
+    <details class="how">
+      <summary>Show the numbers</summary>
+      <div class="tablewrap"><table class="data compact" id="numtable"></table></div>
+      <p class="note">Group means over 100 participants per group, computed from <code>tables/neural_efficiency.csv</code>. Fisher-z connectivity averaged over the parcel pairs of each network pair, whole-task graph metrics as in the paper.</p>
+    </details>
+  </div>
+</section>
+
+<!-- ============ the question ============ -->
+<section class="band" id="question">
+  <div class="in narrow">
+    <h2>Do efficient brains reorganise under load, or arrive organised?</h2>
+    <p class="lede">Some people get the same working-memory answers right with less neural effort than others. The classic reading of this idea, neural efficiency, is about how strongly regions activate. We asked about the wiring instead.</p>
+    <p>When a task gets harder, do efficient people reorganise their networks to cope? Or do they bring a network that is already well organised, and keep it? The first account predicts that efficient people change their networks differently under load. The second predicts almost no change in either group, plus a head start in how well the network is organised before the load arrives.</p>
+    <p>The data are N-back working-memory fMRI from 200 participants of the Human Connectome Project. In the 0-back condition you match a fixed target, which is low load. In the 2-back condition you match the item shown two trials earlier, which is high load. Participants were split at the median of a behavioural efficiency score into two groups of 100.</p>
+    <p>Modularity, written Q, is the measure used throughout. It says how strongly connections follow a given division of the brain into networks. Above zero, connections inside networks beat chance. In these graphs it sits close to zero for everyone, because nearly every pair of regions is connected.</p>
+    <dl class="hyp">
+      <div><dt>H1</dt><dd>Load impairs performance.</dd></div>
+      <div><dt>H2</dt><dd>Efficient people activate precisely rather than less overall.</dd></div>
+      <div><dt>H3</dt><dd>Networks stay stable from low to high load.</dd></div>
+      <div><dt>H4</dt><dd>Efficient people hold a better-organised baseline network.</dd></div>
+    </dl>
+  </div>
+</section>
+
+<!-- ============ explorer: twelve graphs ============ -->
+<section class="band alt" id="graphs">
+  <div class="in">
+    <h2>Does the group gap survive other ways of building the graph?</h2>
+    <p class="lede" id="graphlede">At the original setting the high-efficiency group has slightly higher whole-run modularity. Choose a construction and see whether that gap, and the stability under load, stay put.</p>
+    <div class="forestgrid">
+      <div class="forestbox">
+        <div class="fhead" aria-hidden="true">
+          <span></span>
+          <span>Baseline gap, whole run<br><small>Cohen’s d, high minus low</small></span>
+          <span>Stability under load<br><small>group difference in ΔQ, d</small></span>
+        </div>
+        <div class="frows" id="frows" role="radiogroup" aria-label="Graph construction"></div>
+        <div class="faxis" aria-hidden="true"><span></span><div class="ax" id="ax1"></div><div class="ax" id="ax2"></div></div>
+        <p class="note fkey">Filled dot: p &lt; 0.05 (Welch t-test, uncorrected). Open dot: p ≥ 0.05. Bars are approximate 95% intervals computed here from d and the group sizes, which the paper does not report.</p>
+      </div>
+      <div class="fdetail" aria-live="polite">
+        <h3 id="fname">|z| &gt; 0.15</h3>
+        <p class="note" id="fdesc"></p>
+        <div class="bells">
+          <svg id="bells" viewBox="0 0 320 150" role="img" aria-label="Two overlapping bell curves separated by the selected effect size"></svg>
+          <p class="note" id="bellnote"></p>
+        </div>
+        <dl class="kv" id="fnums"></dl>
+      </div>
+    </div>
+    <ul class="computed" id="computed"></ul>
+  </div>
+</section>
+
+<!-- ============ explorer: leakage audit ============ -->
+<section class="band dark" id="leakage">
+  <div class="in">
+    <h2>How much of a classifier’s accuracy comes from the brain?</h2>
+    <p class="lede">The efficiency groups come from a median split of behaviour. Anything built from that same behaviour already contains the answer. Switch feature groups on and off and watch the accuracy.</p>
+    <div class="leakgrid">
+      <div class="leakmain">
+        <div class="seg feat" id="feat" role="group" aria-label="Feature groups given to the classifier">
+          <button type="button" data-f="brain" aria-pressed="true"><i style="--c:var(--h-brain)"></i>Brain features (90)</button>
+          <button type="button" data-f="ies" aria-pressed="false"><i style="--c:var(--h-cv)"></i>IES<sub>2bk</sub>, the label’s proxy (1)</button>
+          <button type="button" data-f="beh" aria-pressed="false"><i style="--c:var(--h-llm)"></i>Seven other behavioural scores</button>
+        </div>
+        <div class="gauge" id="gauge" role="img" aria-label="Classifier accuracy against chance, for logistic regression and gradient boosting"></div>
+        <p class="note gkey">Dashed line: chance. Shaded: where a model with no signal lands (one and two standard deviations of 200 label-permuted runs). Faint ticks: where each of the three feature sets the paper ran lands.</p>
+        <div class="gnums" id="gnums" aria-live="polite"></div>
+        <p class="note" id="gnote"></p>
+        <div class="presets"><span class="note">Combinations the paper ran:</span>
+          <button type="button" class="btn" data-p="brain">Brain only</button>
+          <button type="button" class="btn" data-p="ies">IES alone</button>
+          <button type="button" class="btn" data-p="all">Brain + all behaviour</button>
+        </div>
+      </div>
+      <div class="leakside">
+        <h3>Every model, brain features only</h3>
+        <div class="tablewrap"><table class="data dk" id="clftable"></table></div>
+        <p class="note">Five-fold stratified cross-validation, 90 brain features; the null is 200 label permutations. Random Forest is the one raw p below 0.05, and it does not survive correction across the five classifiers. The attention MLP and the graph attention network, which reads the 14 × 14 connectivity matrices directly, report no permutation test.</p>
+      </div>
+    </div>
+    <div class="proxy">
+      <div>
+        <h3>Why one score is enough</h3>
+        <p class="note">The label is a median split of a composite score. IES<sub>2bk</sub> correlates with that composite at ρ = −0.83, and a median split on IES<sub>2bk</sub> puts <b id="agr">84%</b> of participants in the same group. For two bell-shaped scores, a median split on one agrees with a median split on the other with probability ½ + arcsin(|ρ|) / π. Move the slider.</p>
+      </div>
+      <div class="ctl"><label for="rho" class="lv"><span>Correlation between a score and the label</span><b id="rhov">0.83</b></label>
+        <input type="range" id="rho" min="0" max="1" step="0.01" value="0.83">
+        <div class="rhoout"><span class="v" id="rhoacc">81%</span><span class="k">best-case accuracy from that score alone (illustration, formula above)</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ found and not found ============ -->
+<section class="band" id="found">
+  <div class="in">
+    <h2>What was found, and what was not</h2>
+    <p class="lede">Two of the four hypotheses are supported, one is a trend, and one is not supported once the graph is built in other ways. Both halves count equally.</p>
+    <div class="verdicts">
+      <div class="vcol">
+        <h3>What the data support</h3>
+        <div class="vitem">
+          <h4>H1. Load impairs performance</h4>
+          <p>Accuracy fell from <b id="v-acc0">91.9</b>% to <b id="v-acc1">85.5</b>% (t(198) = 10.43, p &lt; 10<sup>−20</sup>, d = 0.74) and reaction time rose from <b id="v-rt0">753</b> to <b id="v-rt1">975</b> ms (t(198) = −26.63, p &lt; 10<sup>−67</sup>, d = 1.89), in the 199 participants with complete behaviour. The groups are defined by behaviour, so their differences in these scores describe the grouping and do not test anything.</p>
+        </div>
+        <div class="vitem">
+          <h4>H3. Networks are stable under load</h4>
+          <p>Modularity changed by −0.00142 from 0-back to 2-back in both groups (group difference p = 0.99). Global efficiency, local efficiency and mean connectivity also changed little, with no significant group difference (p = 0.18, 0.21 and 0.08). The group difference in ΔQ is non-significant in <b id="v-stab">11 of 12</b> graph constructions; the exception is the 30% density graph (p = 0.01). The mean change is small against the between-person spread of whole-run Q (0.0065), although reliably different from zero across the sample (p = 0.001).</p>
+        </div>
+    <div class="vitem caveats">
+      <h4>What limits all of this</h4>
+      <p>The cohort contains siblings and twins, and the family identifiers are Restricted data that we did not use. Group tests and cross-validation folds are therefore not family-aware. Relatedness shrinks the effective sample, so the group p-values, the modularity gap in particular, are probably somewhat optimistic, while relatives split across folds can only inflate classifier accuracy, so the near-chance results are conservative.</p>
+      <p>Efficiency labels come from one task, and replication with external labels such as fluid intelligence would help. The design is cross-sectional, so it cannot say whether a baseline drives efficient performance or the reverse. The dense 30-parcel static graphs may miss what finer parcellations or dynamic connectivity could resolve.</p>
+      <p>The paper’s conclusion is that stability, and not a distinctive baseline, is what the data support. Whether efficient brains hold a better-organised baseline remains to be tested with density-controlled, family-aware analyses in larger cohorts.</p>
+    </div>
+      </div>
+      <div class="vcol">
+        <h3>What the data do not support</h3>
+        <div class="vitem">
+          <h4>H2. Precise activation is a trend, not a result</h4>
+          <p><b id="v-pat">7 of 14</b> working-memory regions show lower activation in efficient people at low load and parity at high load. That count beats an independent-ROI null (binomial p = <span id="v-binom">0.038</span>), but a label-permutation test that respects the correlation between regions gives p = <span id="v-perm">0.094</span> (null mean 2.1 ± 2.7 regions). No single region survives FDR correction (p<sub>FDR</sub> ≥ 0.49).</p>
+          <svg id="slope" viewBox="0 0 360 190" role="img" aria-label="Group effect size for each of the 14 regions at 0-back and at 2-back. Seven lines cross from below zero to zero or above."></svg>
+          <p class="note" id="slopenote">Hover a line. Dark lines are the seven regions with d<sub>0bk</sub> &lt; 0 and d<sub>2bk</sub> ≥ 0.</p>
+        </div>
+        <div class="vitem">
+          <h4>H4. A better baseline network is not supported</h4>
+          <p>The whole-run modularity gap at the original threshold (d = 0.31, p = 0.03) points the same way in all 12 constructions but is significant in only <b id="v-gap">3 of 12</b>. It vanishes when density is matched (d ≤ 0.12), with weighted graphs and with data-driven partitions. At the original threshold graphs are nearly complete (density 0.91), Q is close to zero (mean −0.021) and Q correlates with density (r = −0.58); density is slightly lower in the high-efficiency group (0.905 against 0.920, p = 0.11). The gap does not survive FDR correction across the 15 network metrics (p<sub>FDR</sub> ≥ 0.31).</p>
+        </div>
+        <div class="vitem">
+          <h4>Individual prediction does not work</h4>
+          <p>With the behavioural scores removed, five classical classifiers, an attention MLP and a graph attention network sit at or near chance (36 to 58%, none survives FDR correction). Ridge regression on the continuous scores explains no out-of-sample variance (cross-validated R² = <span id="v-r2e">−0.034</span> for the composite and <span id="v-r2i">−0.052</span> for IES<sub>2bk</sub>).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ data and method ============ -->
+<section class="band alt" id="method">
+  <div class="in">
+    <h2>Data and method</h2>
+    <div class="mgrid">
+      <div>
+        <h3>Data</h3>
+        <p class="note">HCP Young Adult (S1200), 200 healthy adults aged 22 to 35, 3T, TR 720 ms, 2.0 mm isotropic, multiband 8, minimal pipelines, analysed in CIFTI grayordinate space. N-back task fMRI, two runs (LR, RL). One participant lacks 2-back behaviour and sits in the low-efficiency group; excluding them changes no result.</p>
+        <p class="note">The imaging data are not redistributed. They come from the Human Connectome Project under its Open Access Data Use Terms. The repository holds the 200 subject IDs and a table of derived per-participant summaries. This page reads only group-level aggregates of that table and files of the repository’s results.</p>
+      </div>
+      <div>
+        <h3>Analysis</h3>
+        <dl class="steps">
+          <dt>Efficiency</dt><dd>A composite of z-scored 2-back accuracy and reaction time and the two load costs, split at the median into 100 + 100.</dd>
+          <dt>Activation</dt><dd>A first-level GLM on 14 working-memory regions from the Schaefer 100-parcel, 7-network atlas.</dd>
+          <dt>Graphs</dt><dd>Fisher-z correlations among 30 parcels of six networks; modularity with the canonical network partition; metrics per run, then averaged.</dd>
+          <dt>Tests</dt><dd>Paired and Welch t-tests, permutation tests (10,000), Benjamini–Hochberg FDR, Cohen’s d with pooled SD.</dd>
+          <dt>Classifiers</dt><dd>5-fold stratified cross-validation and 200 label permutations.</dd>
+        </dl>
+        <p class="note">The parcel definitions are in <code>configs/schaefer_atlas.py</code>.</p>
+      </div>
+      <div>
+        <h3>Where each number on this page comes from</h3>
+        <ul class="src">
+          <li>Table III, Table II and the group and construction statistics: <code>camera_ready/cr02_results.json</code> and <code>cr03_results.json</code>, checked against the printed tables.</li>
+          <li>Network connectivity, Q and ΔQ by group: group means of <code>tables/neural_efficiency.csv</code>, computed by <code>docs/data/build_data.py</code>.</li>
+          <li>Classifier, leakage and ridge numbers: Table IV and the text of the camera-ready paper, with permutation nulls from <code>cr02_results.json</code>.</li>
+          <li>Formulas drawn on this page are labelled as illustrations.</li>
+        </ul>
+        <p class="note">To rerun the analyses, see the README of the repository. <a href="https://github.com/xiaoyanLi629/neural-efficiency-cognitive-load">Code and tables</a>, <a href="https://github.com/xiaoyanLi629/neural-efficiency-cognitive-load/blob/main/IEEE_manuscript_camera_ready/main.pdf">camera-ready paper (PDF)</a>.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ cite ============ -->
+<section class="band" id="cite">
+  <div class="in narrow">
+    <h2>Cite</h2>
+    <div class="cite"><pre>@inproceedings{li2026networkstability,
+  title     = {Network Stability as the Hallmark of Neural Efficiency Under Cognitive Load},
+  author    = {Li, Xiaoyan and Jiang, Cuicui and Du, Yujia and Wei, Jiaxuan and Liu, Xingyue and Chen, Jiaoping},
+  booktitle = {Proceedings of the IEEE International Conference on Bioinformatics and Biomedicine (BIBM)},
+  year      = {2026}
+}</pre></div>
+    <p class="note">IEEE International Conference on Bioinformatics and Biomedicine (BIBM) 2026, Dallas, USA, 1 to 4 December 2026. Short paper.</p>
+    <p class="authors"><b>Xiaoyan Li</b> (Michigan State University), Cuicui Jiang (Inner Mongolia University), Yujia Du (Suzhou MetaCortex Intelligence Technology), Jiaxuan Wei and Xingyue Liu (Taiyuan University of Technology), and Jiaoping Chen (University of Baltimore; corresponding author, jchen@ubalt.edu).</p>
+    <p class="note">Data were provided by the Human Connectome Project, WU-Minn Consortium (Principal Investigators: David Van Essen and Kamil Ugurbil; 1U54MH091657), funded by the 16 NIH Institutes and Centers that support the NIH Blueprint for Neuroscience Research, and by the McDonnell Center for Systems Neuroscience at Washington University. The paper reports that Claude (Anthropic) was used for language editing of the manuscript.</p>
+  </div>
+</section>
+
+</main>
+
+<footer class="sitefoot"><div class="in">
+  <p>Page released under the MIT licence, like the code. Fonts: Bricolage Grotesque and Newsreader (SIL Open Font Licence). 3D: three.js (MIT). No cookies, no tracking, no external requests.</p>
+</div></footer>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

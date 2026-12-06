@@ -2,7 +2,9 @@
 
 # Network Stability as the Hallmark of Neural Efficiency Under Cognitive Load
 
-**IEEE BIBM 2026 · Short paper B324 · Dallas, TX, USA**
+**Accepted at IEEE BIBM 2026 · Short paper B324 · Dallas, TX, USA**
+
+**Interactive page: [lixiaoyan629.com/neural-efficiency-cognitive-load](https://lixiaoyan629.com/neural-efficiency-cognitive-load/)**
 
 [![Paper](https://img.shields.io/badge/paper-camera--ready%20PDF-1a5276)](IEEE_manuscript_camera_ready/main.pdf)
 [![Data](https://img.shields.io/badge/data-HCP%20Young%20Adult%20(N%3D200)-c0392b)](https://www.humanconnectome.org/)

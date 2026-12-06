@@ -66,6 +66,7 @@ Thumbs.db
 
 # Data files (if any large data is stored locally)
 data/
+!docs/data/
 *.nii
 *.nii.gz
 *.mat
